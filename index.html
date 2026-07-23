@@ -62,14 +62,16 @@
     </style>
 
     <script type="module">
-        import { collection, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { collection, onSnapshot, query } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { db } from "./firebase-config.js";
 
         let cartItems = 0;
 
         function subscribeToProducts() {
             const grid = document.getElementById('productGrid');
-            const q = query(collection(db, "products"), orderBy("createdAt", "desc"));
+            
+            // Simplified query to load products instantly without index constraints
+            const q = query(collection(db, "products"));
 
             onSnapshot(q, (snapshot) => {
                 grid.innerHTML = "";
@@ -84,7 +86,7 @@
                     card.className = 'product-card';
                     card.innerHTML = `
                         <div>
-                            <img src="${item.imageUrl || 'https://via.placeholder.com/300'}" class="product-img" alt="${item.name}">
+                            <img src="${item.imageUrl || 'https://via.placeholder.com/300'}" class="product-img" alt="${item.name}" onerror="this.src='https://via.placeholder.com/300?text=Image+Unavailable'">
                             <div class="product-info">
                                 <div class="product-title">${item.name}</div>
                                 <div class="product-desc">${item.description}</div>
@@ -97,7 +99,7 @@
                 });
             }, (error) => {
                 console.error("Firestore Error:", error);
-                grid.innerHTML = `<p style="color: #ef4444; grid-column: 1/-1;">Error loading products. Make sure Firestore rules are set to Test Mode!</p>`;
+                grid.innerHTML = `<p style="color: #ef4444; grid-column: 1/-1; text-align: center;">Error connecting to database. Please verify firebase-config.js settings.</p>`;
             });
         }
 
