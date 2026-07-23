@@ -3,72 +3,113 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Admin Dashboard</title>
+    <title>Admin - Add Product</title>
     <style>
-        body { background-color: #0f172a; color: #f8fafc; font-family: sans-serif; padding: 40px 20px; }
-        .form-card { max-width: 450px; margin: 0 auto; background: #1e293b; padding: 30px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); }
-        h2 { color: #06b6d4; margin-bottom: 20px; text-align: center; }
-        label { display: block; margin: 12px 0 5px; font-size: 13px; color: #94a3b8; text-transform: uppercase; }
-        input, textarea { width: 100%; padding: 12px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; box-sizing: border-box; }
-        button { width: 100%; margin-top: 20px; padding: 12px; background: linear-gradient(90deg, #3b82f6, #06b6d4); border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
-        button:disabled { background: #334155; }
-        #status { margin-top: 15px; text-align: center; font-size: 14px; font-weight: bold; }
-    </style>
+        :root {
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --accent-cyan: #06b6d4;
+            --accent-blue: #3b82f6;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
 
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+        body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+
+        .admin-card {
+            background-color: var(--card-bg); border-radius: 16px; padding: 30px; width: 100%; max-width: 450px;
+            border: 1px solid rgba(255, 255, 255, 0.1); box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        h2 { text-align: center; color: var(--accent-cyan); margin-bottom: 25px; font-size: 24px; }
+        .form-group { margin-bottom: 18px; }
+        label { display: block; font-size: 12px; font-weight: bold; color: var(--text-muted); margin-bottom: 6px; letter-spacing: 1px; }
+        input, textarea {
+            width: 100%; padding: 12px; background-color: #0f172a; border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 8px; color: white; font-size: 14px; outline: none;
+        }
+        input:focus, textarea:focus { border-color: var(--accent-cyan); }
+        
+        .btn-submit {
+            width: 100%; padding: 14px; background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+            border: none; border-radius: 8px; color: white; font-weight: bold; font-size: 15px; cursor: pointer; margin-top: 10px;
+        }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+
+        #statusMsg { text-align: center; margin-top: 15px; font-size: 14px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div class="admin-card">
+        <h2>Add Product to Catalog</h2>
+        <form id="productForm">
+            <div class="form-group">
+                <label>PRODUCT NAME</label>
+                <input type="text" id="pName" placeholder="e.g. Leather Jacket" required>
+            </div>
+            <div class="form-group">
+                <label>PRICE (AED)</label>
+                <input type="number" id="pPrice" placeholder="e.g. 250" required>
+            </div>
+            <div class="form-group">
+                <label>DESCRIPTION</label>
+                <textarea id="pDesc" rows="3" placeholder="Brief details about the item..." required></textarea>
+            </div>
+            <div class="form-group">
+                <label>IMAGE URL</label>
+                <input type="url" id="pImg" placeholder="https://images.unsplash.com/..." required>
+            </div>
+            <button type="submit" class="btn-submit" id="submitBtn">Publish Product</button>
+        </form>
+        <div id="statusMsg"></div>
+    </div>
+
+    <!-- Script moved to bottom so the form elements load first -->
     <script type="module">
         import { collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { db } from "./firebase-config.js";
 
-        document.getElementById('productForm').addEventListener('submit', async (e) => {
+        const form = document.getElementById('productForm');
+        const btn = document.getElementById('submitBtn');
+        const status = document.getElementById('statusMsg');
+
+        form.addEventListener('submit', async (e) => {
+            // Prevent standard browser page reload
             e.preventDefault();
-            const btn = document.getElementById('saveBtn');
-            const status = document.getElementById('status');
 
             btn.disabled = true;
+            btn.innerText = "Publishing...";
             status.style.color = "#06b6d4";
-            status.innerText = "Publishing to database...";
+            status.innerText = "Connecting to Firebase...";
 
             try {
+                const name = document.getElementById('pName').value;
+                const price = document.getElementById('pPrice').value;
+                const description = document.getElementById('pDesc').value;
+                const imageUrl = document.getElementById('pImg').value;
+
                 await addDoc(collection(db, "products"), {
-                    name: document.getElementById('pName').value,
-                    price: parseFloat(document.getElementById('pPrice').value),
-                    description: document.getElementById('pDesc').value,
-                    imageUrl: document.getElementById('pImg').value,
+                    name: name,
+                    price: price,
+                    description: description,
+                    imageUrl: imageUrl,
                     createdAt: serverTimestamp()
                 });
 
                 status.style.color = "#10b981";
-                status.innerText = "Product added successfully, sir!";
-                document.getElementById('productForm').reset();
+                status.innerText = "✅ Product published successfully!";
+                form.reset();
             } catch (err) {
-                console.error("Firestore Upload Error:", err);
+                console.error("Firebase Error:", err);
                 status.style.color = "#ef4444";
-                status.innerText = "Error adding product. Check console!";
+                status.innerText = "❌ Error: " + err.message;
             } finally {
                 btn.disabled = false;
+                btn.innerText = "Publish Product";
             }
         });
     </script>
-</head>
-<body>
-    <div class="form-card">
-        <h2>Add Product to Catalog</h2>
-        <form id="productForm">
-            <label>Product Name</label>
-            <input type="text" id="pName" placeholder="e.g. Leather Jacket" required>
-
-            <label>Price (AED)</label>
-            <input type="number" id="pPrice" placeholder="e.g. 250" step="0.01" required>
-
-            <label>Description</label>
-            <textarea id="pDesc" rows="3" placeholder="Brief details about the item..." required></textarea>
-
-            <label>Image URL</label>
-            <input type="url" id="pImg" placeholder="https://images.unsplash.com/..." required>
-
-            <button type="submit" id="saveBtn">Publish Product</button>
-            <div id="status"></div>
-        </form>
-    </div>
 </body>
 </html>
